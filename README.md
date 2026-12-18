@@ -22,8 +22,9 @@ In the terminal:
 python3 typing_speed_test.py
 ```
 
-Both versions need `curses`, which Windows does not include, so on Windows
-install it first with `pip install windows-curses`.
+The terminal version needs `curses`, which Windows does not include, so on
+Windows install it first with `pip install windows-curses`. The browser version
+does not need it.
 
 ## Languages
 
@@ -70,10 +71,16 @@ python3 -m unittest
 
 ## Files
 
-- `typing_speed_test.py` - the game logic and the terminal version
-- `typing_speed_web.py` - the server for the browser version
-- `typing_speed_web.html` - the browser version's page
-- `typing_tips.html` - the browser version's "How to type faster" page
-- `test_typing_speed_test.py` - tests for the game logic
-- `test_typing_speed_web.py` - tests for the server
+- `typing_speed_web.py` - starts the browser version
+- `typing_speed_test.py` - starts the terminal version
+- `typing_speed/` - the game itself:
+  - `texts.py` - the texts to type, for every level and language
+  - `game.py` - one round: timing, WPM and accuracy
+  - `scores.py` - saving, reading and checking scores
+  - `terminal.py` - the terminal version (curses)
+  - `server.py` - the server for the browser version
+  - `static/game.html` - the browser version's page
+  - `static/tips.html` - the browser version's "How to type faster" page
+- `test_game.py`, `test_texts.py`, `test_scores.py`, `test_server.py` - tests
+  for each module
 - `scores.json` - saved scores, created after your first round

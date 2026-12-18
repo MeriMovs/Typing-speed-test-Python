@@ -1,20 +1,9 @@
-"""Tests for the game logic. Run them with:  python3 -m unittest"""
+"""Tests for one round of the game. Run them with:  python3 -m unittest"""
 
-import re
-import tempfile
 import unittest
-from pathlib import Path
 
-from typing_speed_test import (
-    TEXTS,
-    TEXTS_RU,
-    TypingTest,
-    best_score,
-    load_scores,
-    save_score,
-    top_scores,
-    wrap_text,
-)
+from typing_speed.game import TypingTest, wrap_text
+from typing_speed.texts import TEXTS
 
 
 class FakeClock:
@@ -104,46 +93,6 @@ class WrapTextTests(unittest.TestCase):
                     lines = wrap_text(text, width)
                     self.assertEqual("".join(lines), text)
                     self.assertTrue(all(len(line) <= width for line in lines))
-
-
-class ScoreTests(unittest.TestCase):
-    def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.path = Path(folder.name) / "scores.json"
-
-    def test_missing_file_means_no_scores(self):
-        self.assertEqual(load_scores(self.path), [])
-
-    def test_damaged_file_means_no_scores(self):
-        self.path.write_text("not json")
-        self.assertEqual(load_scores(self.path), [])
-
-    def test_record_is_reported_per_level(self):
-        self.assertTrue(save_score("Easy", 40, 95, self.path))
-        self.assertFalse(save_score("Easy", 30, 95, self.path))
-        self.assertTrue(save_score("Easy", 50, 95, self.path))
-        self.assertTrue(save_score("Hard", 20, 95, self.path))
-        self.assertEqual(best_score(load_scores(self.path), "Easy"), 50)
-
-    def test_top_scores_are_sorted_and_limited(self):
-        for wpm in (10, 50, 30):
-            save_score("Easy", wpm, 90, self.path)
-        fastest = top_scores(load_scores(self.path), count=2)
-        self.assertEqual([score["wpm"] for score in fastest], [50, 30])
-
-
-class RussianTextTests(unittest.TestCase):
-    def test_every_level_has_russian_texts(self):
-        self.assertEqual(list(TEXTS_RU), list(TEXTS))
-        for texts in TEXTS_RU.values():
-            self.assertTrue(texts)
-
-    def test_russian_texts_can_be_typed_on_a_russian_layout(self):
-        typeable = re.compile(r"[а-яёА-ЯЁ0-9 .,:;!?%*()_\"-]+")
-        for texts in TEXTS_RU.values():
-            for text in texts:
-                self.assertTrue(typeable.fullmatch(text), text)
 
 
 if __name__ == "__main__":

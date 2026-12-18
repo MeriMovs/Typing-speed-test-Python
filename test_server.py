@@ -8,32 +8,9 @@ from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from typing_speed_test import TEXTS, TEXTS_RU, load_scores
-from typing_speed_web import (
-    GameHandler,
-    HOST,
-    MINUTE_TEXT_LENGTH,
-    is_valid_score,
-)
-
-
-class ScoreValidationTests(unittest.TestCase):
-    def test_good_score_is_accepted(self):
-        self.assertTrue(is_valid_score("Easy", 40.5, 95))
-
-    def test_bad_scores_are_rejected(self):
-        bad_scores = [
-            ("Impossible", 40, 95),
-            (["Easy"], 40, 95),
-            ("Easy", "40", 95),
-            ("Easy", True, 95),
-            ("Easy", -1, 95),
-            ("Easy", 40, 101),
-            ("Easy", float("nan"), 95),
-            ("Easy", float("inf"), 95),
-        ]
-        for level, wpm, accuracy in bad_scores:
-            self.assertFalse(is_valid_score(level, wpm, accuracy))
+from typing_speed.scores import load_scores
+from typing_speed.server import GameHandler, HOST
+from typing_speed.texts import MINUTE_TEXT_LENGTH, TEXTS, TEXTS_RU
 
 
 class ServerTests(unittest.TestCase):
