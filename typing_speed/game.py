@@ -12,11 +12,14 @@ class TypingTest:
     """Keeps track of one round: the text, what was typed, and the timing."""
 
     def __init__(self, target, clock=time.monotonic):
+        # The clock can be replaced, so tests do not have to really wait.
         self.target = target
         self.typed = ""
         self.clock = clock
-        self.start_time = None
-        self.end_time = None
+        self.start_time = None  # Set on the first key press.
+        self.end_time = None    # Set when the last character is typed.
+        # Every key press counts, even one that is later deleted, so a fixed
+        # mistake still lowers the accuracy.
         self.correct_keys = 0
         self.total_keys = 0
 
@@ -27,6 +30,7 @@ class TypingTest:
         if self.start_time is None:
             self.start_time = self.clock()
 
+        # Compare with the character that should come next in the text.
         self.total_keys += 1
         if char == self.target[len(self.typed)]:
             self.correct_keys += 1
@@ -42,6 +46,7 @@ class TypingTest:
 
     @property
     def finished(self):
+        """True once the whole text has been typed."""
         return self.end_time is not None
 
     @property
@@ -74,6 +79,7 @@ class TypingTest:
 
     @property
     def mistakes(self):
+        """How many key presses were wrong, including fixed ones."""
         return self.total_keys - self.correct_keys
 
 

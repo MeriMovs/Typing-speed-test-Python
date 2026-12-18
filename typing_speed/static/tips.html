@@ -234,6 +234,7 @@
 </main>
 
 <script>
+  // The same language as the game page, chosen there and remembered in the browser.
   const language = localStorage.getItem("language") === "ru" ? "ru" : "en";
   const say = (english, russian) => (language === "ru" ? russian : english);
 
@@ -249,11 +250,13 @@
     }
   }
 
+  // Back to the game's menu.
   function goBack() {
     location.href = "/";
   }
 
   document.getElementById("back").addEventListener("click", goBack);
+  // Enter also goes back, like on the game's results screen.
   document.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.repeat) goBack();
   });

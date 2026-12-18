@@ -1,3 +1,6 @@
+# 100% AI code
+
+
 # Typing Speed Test
 
 A game that measures how fast and how accurately you type. You can play it in

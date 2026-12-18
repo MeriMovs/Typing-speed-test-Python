@@ -24,7 +24,7 @@ def load_scores(path=SCORES_FILE):
 def save_score(level, wpm, accuracy, path=SCORES_FILE):
     """Add a score to the file and return True if it beats the level's best."""
     scores = load_scores(path)
-    best = best_score(scores, level)
+    best = best_score(scores, level)  # The best before this round is added.
     scores.append({
         "level": level,
         "wpm": round(wpm, 1),
@@ -50,6 +50,8 @@ def is_valid_score(level, wpm, accuracy):
     if not isinstance(level, str) or level not in LEVELS:
         return False
     for value in (wpm, accuracy):
+        # type() rather than isinstance(), because True and False also count
+        # as ints. NaN and infinity cannot be saved as JSON.
         if type(value) not in (int, float) or not math.isfinite(value):
             return False
     return wpm >= 0 and 0 <= accuracy <= 100

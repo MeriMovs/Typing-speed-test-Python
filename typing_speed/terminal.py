@@ -21,6 +21,7 @@ CYAN = 3
 
 
 def setup_colours():
+    """Create the colour pairs. -1 keeps the terminal's own background."""
     curses.use_default_colors()
     curses.init_pair(GREEN, curses.COLOR_GREEN, -1)
     curses.init_pair(RED, curses.COLOR_WHITE, curses.COLOR_RED)
@@ -51,8 +52,10 @@ def wait_for_enter(stdscr):
 
 
 def draw_test(stdscr, test, level):
+    """Draw the level, live stats and the text coloured by what was typed."""
     stdscr.erase()
     screen_width = stdscr.getmaxyx()[1]
+    # Fit the text in the window, leaving a margin of 2 on each side.
     line_width = max(10, min(screen_width - 4, MAX_LINE_WIDTH))
 
     show(stdscr, 1, 2, f"Level: {level}", curses.A_BOLD)
@@ -61,25 +64,28 @@ def draw_test(stdscr, test, level):
          curses.color_pair(CYAN))
 
     # Draw the text one character at a time, coloured by what was typed.
+    # position is the character's place in the whole text; the cursor goes on
+    # the next character to type.
     position = 0
     cursor = (4, 2)
     lines = wrap_text(test.target, line_width)
     for row, line in enumerate(lines, start=4):
         for column, char in enumerate(line, start=2):
-            if position == len(test.typed):
+            if position == len(test.typed):  # The next character to type.
                 cursor = (row, column)
                 style = curses.A_NORMAL
-            elif position > len(test.typed):
+            elif position > len(test.typed):  # Not typed yet.
                 style = curses.A_DIM
             elif test.typed[position] == char:
-                style = curses.color_pair(GREEN)
+                style = curses.color_pair(GREEN)  # Typed correctly.
             else:
-                style = curses.color_pair(RED)
+                style = curses.color_pair(RED)  # A mistake.
             show(stdscr, row, column, char, style)
             position += 1
 
     show(stdscr, 5 + len(lines), 2, "Backspace: fix a mistake   Esc: back to menu",
          curses.A_DIM)
+    # Moving the cursor fails if the window is too small; that is harmless.
     try:
         stdscr.move(*cursor)
     except curses.error:
@@ -99,16 +105,18 @@ def play_round(stdscr, level):
         if key == ESCAPE:
             stdscr.timeout(-1)
             return None
+        # Ignore special keys such as the arrows or F1.
         if key in BACKSPACE_KEYS:
             test.backspace()
         elif isinstance(key, str) and key.isprintable():
             test.type_char(key)
 
-    stdscr.timeout(-1)
+    stdscr.timeout(-1)  # Back to waiting for a key as long as it takes.
     return test
 
 
 def show_results(stdscr, test, level):
+    """Save the score and show how the round went."""
     new_record = save_score(level, test.wpm, test.accuracy)
 
     stdscr.erase()
@@ -126,6 +134,7 @@ def show_results(stdscr, test, level):
 
 
 def show_scores(stdscr):
+    """Show the fastest saved scores from both versions."""
     scores = top_scores(load_scores())
 
     stdscr.erase()
@@ -147,7 +156,7 @@ def show_menu(stdscr):
     stdscr.erase()
     show(stdscr, 1, 2, "TYPING SPEED TEST", curses.color_pair(CYAN) | curses.A_BOLD)
     for row, level in enumerate(LEVELS, start=3):
-        show(stdscr, row, 2, f"{row - 2}. {level}")
+        show(stdscr, row, 2, f"{row - 2}. {level}")  # Numbered from 1.
     show(stdscr, 7, 2, "S. Best scores")
     show(stdscr, 8, 2, "Q. Quit")
     show(stdscr, 10, 2, "Choose an option. The timer starts when you start typing.",
@@ -161,6 +170,7 @@ def show_menu(stdscr):
 
 
 def play(stdscr):
+    """The main loop: menu, then a round or the scores, then the menu again."""
     setup_colours()
 
     while True:
@@ -173,10 +183,11 @@ def play(stdscr):
 
         level = LEVELS[int(choice) - 1]
         test = play_round(stdscr, level)
-        if test is not None:
+        if test is not None:  # None means Esc was pressed.
             show_results(stdscr, test, level)
 
 
 def main():
+    """Start the terminal version. curses.wrapper restores the terminal after."""
     curses.set_escdelay(25)  # Make the Esc key respond straight away.
     curses.wrapper(play)

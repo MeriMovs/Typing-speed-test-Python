@@ -74,7 +74,9 @@ TEXTS_RU = {
     ],
 }
 
+# The browser version asks for texts by language code.
 TEXTS_BY_LANGUAGE = {"en": TEXTS, "ru": TEXTS_RU}
+# Level names, in the order they appear in the menu.
 LEVELS = list(TEXTS)
 
 MINUTE_TEXT_LENGTH = 1500  # More than even the fastest typist needs.
@@ -83,6 +85,8 @@ MINUTE_TEXT_LENGTH = 1500  # More than even the fastest typist needs.
 def minute_text(texts):
     """Join texts in random order until there is enough for a one minute round."""
     chosen = []
+    # Add whole shuffled rounds of texts, so no text repeats until all of
+    # them have been used. The + 1 counts the space between texts.
     while sum(len(text) + 1 for text in chosen) < MINUTE_TEXT_LENGTH:
         chosen += random.sample(texts, len(texts))
     return " ".join(chosen)

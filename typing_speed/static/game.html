@@ -203,7 +203,9 @@
 </main>
 
 <script>
+  // The chosen language is remembered in the browser between visits.
   const language = localStorage.getItem("language") === "ru" ? "ru" : "en";
+  // say("Hello", "Привет") gives the text for the chosen language.
   const say = (english, russian) => (language === "ru" ? russian : english);
 
   // The English text is in the HTML; Russian is kept in data-ru attributes.
@@ -219,7 +221,8 @@
   }
 
   const CHARS_PER_WORD = 5;  // The same "standard word" as the terminal game.
-  const MINUTE_SECONDS = 60;
+  const MINUTE_SECONDS = 60;  // Length of a round in one minute mode.
+  // The server knows levels by their English names; these are shown on screen.
   const LEVEL_NAMES = {
     Easy: say("Easy", "Легкий"),
     Medium: say("Medium", "Средний"),
@@ -231,28 +234,34 @@
   const screens = ["menu", "game", "results"];
   const element = (id) => document.getElementById(id);
 
-  let screen = "menu";
-  let round = null;
-  let timer = null;
+  let screen = "menu";  // Which screen is showing: menu, game or results.
+  let round = null;     // The round being played, or null between rounds.
+  let timer = null;     // Updates the stats while a round is played.
+  // "text" types the whole text; "minute" types for 60 seconds.
   let mode = localStorage.getItem("mode") === "minute" ? "minute" : "text";
 
+  // Shows one screen and hides the others.
   function showScreen(name) {
     screen = name;
     for (const id of screens) element(id).hidden = id !== name;
+    // Unfocus the clicked button, so Space or Enter cannot press it again.
     if (document.activeElement) document.activeElement.blur();
   }
 
+  // Shows a message, or hides it when the text is empty.
   function showMessage(id, text) {
     element(id).textContent = text;
     element(id).hidden = !text;
   }
 
+  // Stops the round (if any) and returns to the menu.
   function goToMenu() {
     clearInterval(timer);
     round = null;
     showScreen("menu");
   }
 
+  // Asks the server for JSON. Throws if the server is down or answers with an error.
   async function fetchJson(url, options) {
     const response = await fetch(url, options);
     if (!response.ok) throw new Error(`Request failed: ${response.status}`);
@@ -261,6 +270,7 @@
 
   // ----- Playing a round -----
 
+  // Gets a text from the server and starts a new round.
   async function startRound(level) {
     let data;
     try {
@@ -272,6 +282,7 @@
     }
 
     showMessage("menu-message", "");
+    // The same data the terminal version keeps in its TypingTest class.
     round = {
       level,
       minute: mode === "minute",
@@ -287,6 +298,7 @@
       : LEVEL_NAMES[level];
     element("game-level").textContent = say(`Level: ${levelName}`, `Уровень: ${levelName}`);
     element("text").classList.toggle("minute", round.minute);
+    // Each character gets its own span, so it can be coloured on its own.
     element("text").replaceChildren(...[...round.target].map((char) => {
       const span = document.createElement("span");
       span.className = "char";
@@ -295,14 +307,16 @@
     }));
     showScreen("game");
     drawRound();
-    timer = setInterval(tick, 100);
+    timer = setInterval(tick, 100);  // 10 times a second.
   }
 
+  // Seconds since the first key press. The clock stops when the round ends.
   function elapsedSeconds() {
     if (round.startTime === null) return 0;
     return ((round.endTime ?? performance.now()) - round.startTime) / 1000;
   }
 
+  // How many characters on screen match the text right now.
   function correctChars() {
     let count = 0;
     for (let i = 0; i < round.typed.length; i++) {
@@ -311,17 +325,20 @@
     return count;
   }
 
+  // Words per minute, counting only correct characters.
   function wpm() {
     const elapsed = elapsedSeconds();
     if (elapsed === 0) return 0;
     return (correctChars() / CHARS_PER_WORD) / (elapsed / 60);
   }
 
+  // Percentage of all key presses that were right the first time.
   function accuracy() {
     if (round.totalKeys === 0) return 100;
     return round.correctKeys / round.totalKeys * 100;
   }
 
+  // Records one typed character. The timer starts on the first one.
   function typeChar(char) {
     if (round.startTime === null) round.startTime = performance.now();
 
@@ -337,13 +354,16 @@
     }
   }
 
+  // Deletes the last character. The original mistake still counts.
   function backspace() {
     round.typed = round.typed.slice(0, -1);
     drawRound();
   }
 
+  // Runs 10 times a second: ends a one minute round on time, else updates the stats.
   function tick() {
     if (round.minute && elapsedSeconds() >= MINUTE_SECONDS) {
+      // Exactly 60 seconds, even if the timer ran a little late.
       round.endTime = round.startTime + MINUTE_SECONDS * 1000;
       finishRound();
     } else {
@@ -351,6 +371,7 @@
     }
   }
 
+  // Shows the time, WPM and accuracy above the text.
   function drawStats() {
     // In a one minute round the clock counts down.
     const seconds = round.minute ? MINUTE_SECONDS - elapsedSeconds() : elapsedSeconds();
@@ -359,6 +380,7 @@
     element("stat-accuracy").textContent = `${accuracy().toFixed(1)}%`;
   }
 
+  // Colours every character: green if right, red if wrong, underlined if next.
   function drawRound() {
     const spans = element("text").children;
     for (let i = 0; i < spans.length; i++) {
@@ -400,24 +422,30 @@
     ],
   };
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const KEY_STEP = 44;
-  const KEY_SIZE = 40;
-  const ROW_STARTS = [0, 66, 78, 100];
+  const KEY_STEP = 44;  // Distance from one key to the next, in SVG units.
+  const KEY_SIZE = 40;  // Width and height of a normal key.
+  const ROW_STARTS = [0, 66, 78, 100];  // Where each row's first key starts.
 
   // Fingers: 0-3 left pinky to index, 4-7 right index to pinky, 8-9 thumbs.
   const LEFT_THUMB = 8;
   const RIGHT_THUMB = 9;
   const RIGHT_PINKY = 7;
   const LEFT_PINKY = 0;
+  // The finger for every key in KEY_ROWS, row by row (one digit per key).
   const KEY_FINGERS = ["0012334456777", "0123344567777", "01233445677", "0123344567"];
+  // The keys the fingers rest on in the middle row (ASDF JKL;).
   const HOME_COLUMNS = [0, 1, 2, 3, 6, 7, 8, 9];
+  // Where each finger starts on the palm, as [x, y], in the same order.
   const FINGER_ROOTS = [
     [122, 268], [148, 254], [174, 250], [200, 256], [392, 256], [418, 250], [444, 254], [470, 268],
     [232, 282], [360, 282],
   ];
 
+  // Filled in by buildKeyboard(): chars finds the key for a character, homes
+  // is where each finger rests when it is not pressing anything.
   const keyboard = { chars: new Map(), keys: [], fingers: [], homes: [] };
 
+  // Creates an SVG element with the given attributes and adds it to parent.
   function addSvg(parent, name, attributes) {
     const item = document.createElementNS(SVG_NS, name);
     for (const [key, value] of Object.entries(attributes)) item.setAttribute(key, value);
@@ -435,6 +463,7 @@
     return key;
   }
 
+  // Draws the keyboard for the chosen language, and the two hands below it.
   function buildKeyboard() {
     KEY_ROWS[language].forEach(([plain, shifted], row) => {
       [...plain].forEach((char, column) => {
@@ -449,6 +478,7 @@
       });
     });
 
+    // Keys without a character (Backspace, Tab, Caps Lock, Enter), only for looks.
     addKey(572, 0, 68, "");
     addKey(0, KEY_STEP, 62, "");
     addKey(0, 2 * KEY_STEP, 74, "");
@@ -467,6 +497,7 @@
       addSvg(svg, "line", { class: "finger", x1: x, y1: y }));
   }
 
+  // Stretches a finger so its tip is at the given point.
   function moveFinger(finger, tip, active) {
     const line = keyboard.fingers[finger];
     line.setAttribute("x2", tip[0]);
@@ -474,12 +505,15 @@
     line.classList.toggle("active", active);
   }
 
+  // Lights up a key and moves the finger that presses it onto it.
   function pressKey(key, finger) {
     key.group.classList.add("next");
     moveFinger(finger, key.tip, true);
   }
 
+  // Shows which key to press next, and with which finger.
   function drawKeyboardHint(char) {
+    // First put every finger back in its resting place.
     for (const key of keyboard.keys) key.group.classList.remove("next");
     keyboard.homes.forEach((tip, finger) => moveFinger(finger, tip, false));
 
@@ -488,7 +522,7 @@
       return;
     }
     const found = keyboard.chars.get(char);
-    if (!found) return;
+    if (!found) return;  // A character not on this layout: show no hint.
     pressKey(found.key, found.key.finger);
     if (found.shift) {
       // Shift is pressed by the hand that is not typing the letter.
@@ -499,8 +533,10 @@
 
   // ----- Results and scores -----
 
+  // Shows the results, then sends the score to the server to be saved.
   async function finishRound() {
     clearInterval(timer);
+    // Keep the round's data: round is cleared so no more keys are counted.
     const finished = round;
     const speed = wpm();
     const correctness = accuracy();
@@ -535,6 +571,7 @@
     }
   }
 
+  // Gets the best scores from the server and fills the table on the menu.
   async function loadScores() {
     let scores;
     try {
@@ -567,6 +604,7 @@
 
   // ----- Keyboard and buttons -----
 
+  // Switches between full text and one minute mode, and remembers the choice.
   function setMode(newMode) {
     mode = newMode;
     localStorage.setItem("mode", mode);
@@ -579,6 +617,7 @@
     location.href = "/tips";
   }
 
+  // Keys during a round: Esc leaves, Backspace deletes, anything else is typed.
   function handleGameKey(event) {
     if (event.key === "Escape") {
       goToMenu();
@@ -587,12 +626,13 @@
     } else if (event.key === "Backspace") {
       event.preventDefault();
       backspace();
-    } else if (event.key.length === 1) {
+    } else if (event.key.length === 1) {  // A character, not Shift, Tab and so on.
       event.preventDefault();  // Stops the browser using space, ' and / itself.
       typeChar(event.key);
     }
   }
 
+  // Keys on the menu: 1-3 start a level, H opens the tips, M switches the mode.
   function handleMenuKey(event) {
     const level = { 1: "Easy", 2: "Medium", 3: "Hard" }[event.key];
     if (level) startRound(level);
@@ -601,7 +641,9 @@
     else if (event.code === "KeyM") setMode(mode === "minute" ? "text" : "minute");
   }
 
+  // One key handler for the whole page; it passes keys on by screen.
   document.addEventListener("keydown", (event) => {
+    // Leave browser shortcuts such as Ctrl+R alone.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     if (screen === "game") handleGameKey(event);
@@ -614,6 +656,8 @@
     }
   });
 
+  // ----- Start-up: connect the buttons, draw the keyboard, load the scores -----
+
   for (const button of document.querySelectorAll("[data-level]")) {
     button.addEventListener("click", () => startRound(button.dataset.level));
   }
@@ -623,6 +667,7 @@
   for (const button of document.querySelectorAll("[data-language]")) {
     button.setAttribute("aria-pressed", button.dataset.language === language);
     button.addEventListener("click", () => {
+      // Reload, so the whole page is shown again in the new language.
       localStorage.setItem("language", button.dataset.language);
       location.reload();
     });
